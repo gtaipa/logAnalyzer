@@ -20,7 +20,7 @@ static inline uint32_t generator_random_bounded(uint32_t upper_bound) {
         exit(EXIT_FAILURE);
     }
 
-    const uint32_t threshold = (uint32_t)(-upper_bound) % upper_bound;
+    const uint32_t threshold = (UINT32_MAX % upper_bound + 1U) % upper_bound;
 
     for (;;) {
         if (next_value == 256) {
