@@ -2,8 +2,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <errno.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#include "random.h"
 
 static const char* services[] = {
     "auth-api", "user-service", "payment-gateway", 
@@ -42,21 +44,23 @@ void generate_json_log(FILE* fp, time_t timestamp, int user_id) {
     char time_str[64];
     strftime(time_str, sizeof(time_str), "%Y-%m-%dT%H:%M:%SZ", tm);
     
-    const char* service = services[rand() % SERVICE_COUNT];
+    const char* service = services[generator_random_bounded(SERVICE_COUNT)];
     
-    int msg_idx = rand() % MSG_COUNT;
+    int msg_idx = (int)generator_random_bounded(MSG_COUNT);
     MessageTemplate* tmpl = &messages[msg_idx];
     
     char message[512];
     if (strstr(tmpl->template, "%d")) {
-        snprintf(message, sizeof(message), tmpl->template, rand() % 10000);
+        snprintf(message, sizeof(message), tmpl->template,
+                 (int)generator_random_bounded(10000));
     } else {
         strcpy(message, tmpl->template);
     }
     
    char ip[20];  // Aumentar buffer para acomodar IPv4 completo
    snprintf(ip, sizeof(ip), "10.%d.%d.%d", 
-         rand() % 256, rand() % 256, rand() % 256);
+         (int)generator_random_bounded(256), (int)generator_random_bounded(256),
+         (int)generator_random_bounded(256));
     
     fprintf(fp, "{\"timestamp\":\"%s\",\"level\":\"%s\",\"service\":\"%s\","
                 "\"message\":\"%s\",\"metadata\":{\"ip\":\"%s\",\"user_id\":%d}}\n",
@@ -73,9 +77,15 @@ int main(int argc, char* argv[]) {
     int num_files = atoi(argv[2]);
     const char* output_dir = argv[3];
     
-    mkdir(output_dir, 0755);
-    
-    srand(time(NULL));
+    if (total_lines <= 0 || num_files <= 0) {
+        fprintf(stderr, "O número de linhas e de ficheiros tem de ser positivo.\n");
+        return 1;
+    }
+
+    if (mkdir(output_dir, 0700) < 0 && errno != EEXIST) {
+        perror("mkdir");
+        return 1;
+    }
     
     long lines_per_file = total_lines / num_files;
     time_t now = time(NULL);
@@ -94,8 +104,8 @@ int main(int argc, char* argv[]) {
         }
         
         for (long i = 0; i < lines_per_file; i++) {
-            time_t timestamp = start + (rand() % (7 * 24 * 60 * 60));
-            int user_id = 1000 + (rand() % 9000);
+            time_t timestamp = start + generator_random_bounded(7 * 24 * 60 * 60);
+            int user_id = 1000 + (int)generator_random_bounded(9000);
             generate_json_log(fp, timestamp, user_id);
         }
         

@@ -90,6 +90,7 @@ static void preparar_resultado(const Metrics *m, WorkerResult *r) {
     char ips[MAX_IPS][IP_LEN];
     long counts[MAX_IPS];
     int  n = m->ip_num;
+    if (n < 0) n = 0;
     if (n > MAX_IPS) n = MAX_IPS;
 
     for (int i = 0; i < n; i++) {

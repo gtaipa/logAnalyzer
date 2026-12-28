@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include "random.h"
 
 static const char* hostnames[] = {
     "web-server-01", "web-server-02", "db-primary", "db-replica",
@@ -61,7 +62,7 @@ int weighted_random(int count) {
     int total = 0;
     for (int i = 0; i < count; i++) total += templates[i].weight;
     
-    int r = rand() % total;
+    int r = (int)generator_random_bounded((uint32_t)total);
     int sum = 0;
     for (int i = 0; i < count; i++) {
         sum += templates[i].weight;
@@ -75,7 +76,7 @@ void generate_syslog_entry(time_t timestamp) {
     char time_str[32];
     strftime(time_str, sizeof(time_str), "%b %d %H:%M:%S", tm);
     
-    const char* hostname = hostnames[rand() % HOST_COUNT];
+    const char* hostname = hostnames[generator_random_bounded(HOST_COUNT)];
     
     int tmpl_idx = weighted_random(TEMPLATE_COUNT);
     LogTemplate* tmpl = &templates[tmpl_idx];
@@ -87,22 +88,22 @@ void generate_syslog_entry(time_t timestamp) {
         const char* ip;
         // 20% das tentativas SSH falhadas vêm de IPs atacantes conhecidos
         // CORREÇÃO: verificar message_template em vez de message
-        if (strstr(tmpl->message_template, "Failed") && rand() % 100 < 20) {
-            ip = attacker_ips[rand() % ATTACKER_COUNT];
+        if (strstr(tmpl->message_template, "Failed") && generator_random_bounded(100) < 20) {
+            ip = attacker_ips[generator_random_bounded(ATTACKER_COUNT)];
         } else {
             static char random_ip[20];  // Aumentar buffer
 	    snprintf(random_ip, sizeof(random_ip), "192.168.%d.%d",
-         rand() % 256, rand() % 256);
+         (int)generator_random_bounded(256), (int)generator_random_bounded(256));
             ip = random_ip;
         }
         
-        int port = 1024 + (rand() % 64512);
+        int port = 1024 + (int)generator_random_bounded(64512);
         snprintf(message, sizeof(message), tmpl->message_template, ip, port);
     } else {
         strcpy(message, tmpl->message_template);
     }
     
-    int pid = 1000 + (rand() % 30000);
+    int pid = 1000 + (int)generator_random_bounded(30000);
     
     printf("<%d>%s %s %s[%d]: %s\n",
            tmpl->priority, time_str, hostname, tmpl->service, pid, message);
@@ -115,7 +116,10 @@ int main(int argc, char* argv[]) {
     }
     
     long num_lines = atol(argv[1]);
-    srand(time(NULL));
+    if (num_lines <= 0) {
+        fprintf(stderr, "O número de linhas tem de ser positivo.\n");
+        return 1;
+    }
     
     time_t now = time(NULL);
     time_t start = now - (14 * 24 * 60 * 60);  // 14 dias
@@ -124,7 +128,7 @@ int main(int argc, char* argv[]) {
     
     for (long i = 0; i < num_lines; i++) {
         time_t timestamp = start + (i * 14 * 24 * 60 * 60 / num_lines);
-        timestamp += (rand() % 600) - 300;  // ±5 minutos
+        timestamp += (time_t)generator_random_bounded(600) - 300;  // ±5 minutos
         
         generate_syslog_entry(timestamp);
         

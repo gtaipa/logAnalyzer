@@ -36,16 +36,16 @@ logAnalyzer_prodcons: $(PRODCONS_SRC)
 
 generators: generate_apache_logs generate_json_logs generate_syslog generate_nginx_error
 
-generate_apache_logs: generators/generate_apache_logs.c
+generate_apache_logs: generators/generate_apache_logs.c generators/random.h
 	$(CC) -Wall -Wextra -o $@ $<
 
-generate_json_logs: generators/generate_json_logs.c
+generate_json_logs: generators/generate_json_logs.c generators/random.h
 	$(CC) -Wall -Wextra -o $@ $<
 
-generate_syslog: generators/generate_syslog.c
+generate_syslog: generators/generate_syslog.c generators/random.h
 	$(CC) -Wall -Wextra -o $@ $<
 
-generate_nginx_error: generators/generate_nginx_error.c
+generate_nginx_error: generators/generate_nginx_error.c generators/random.h
 	$(CC) -Wall -Wextra -o $@ $<
 
 test: all
