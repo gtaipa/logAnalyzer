@@ -130,7 +130,7 @@ static void escrever_resultados(pid_t pid,
     char caminho_resultado[64];
     snprintf(caminho_resultado, sizeof(caminho_resultado), "results_%d.txt", (int)pid);
 
-    int fd = open(caminho_resultado, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    int fd = open(caminho_resultado, O_WRONLY | O_CREAT | O_TRUNC, 0600);
     if (fd < 0) {
         perror("open results");
         return;

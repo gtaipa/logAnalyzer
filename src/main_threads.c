@@ -203,7 +203,7 @@ void gerar_relatorio_threads(Metrics *total, char *modo, char *output_file) {
      * Se open(2) falhar, fd_out mantém-se STDOUT_FILENO.
      */
     if (output_file != NULL) {
-        fd_file = open(output_file, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        fd_file = open(output_file, O_WRONLY | O_CREAT | O_TRUNC, 0600);
         if (fd_file >= 0) {
             fd_out = fd_file; /* redirecionar saída para o ficheiro */
             posix_writef(STDOUT_FILENO, "\n[INFO] A gravar relatorio no ficheiro: %s\n", output_file);

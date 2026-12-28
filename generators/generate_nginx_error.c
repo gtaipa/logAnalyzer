@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <time.h>
 #include <stddef.h>
+#include "random.h"
 
 static const char* levels[] = {"debug", "info", "notice", "warn", "error", "crit"};
 
@@ -29,7 +30,7 @@ int weighted_random_error() {
     int total = 0;
     for (size_t i = 0; i < ERROR_COUNT; i++) total += errors[i].weight;
     
-    int r = rand() % total;
+    int r = (int)generator_random_bounded((uint32_t)total);
     int sum = 0;
     for (size_t i = 0; i < ERROR_COUNT; i++) {
         sum += errors[i].weight;
@@ -44,13 +45,13 @@ void generate_nginx_error(time_t timestamp) {
     int err_idx = weighted_random_error();
     ErrorTemplate* err = &errors[err_idx];
     
-    int pid = 1000 + (rand() % 100);
+    int pid = 1000 + (int)generator_random_bounded(100);
     int tid = 0;
-    long conn_id = rand() % 1000000;
+    long conn_id = generator_random_bounded(1000000);
     
     char client_ip[20];  // Aumentar buffer
     snprintf(client_ip, sizeof(client_ip), "192.168.%d.%d",
-         rand() % 256, rand() % 256);
+         (int)generator_random_bounded(256), (int)generator_random_bounded(256));
     
     printf("%04d/%02d/%02d %02d:%02d:%02d [%s] %d#%d: *%ld %s, "
            "client: %s, server: example.com, request: \"GET / HTTP/1.1\"\n",
@@ -67,7 +68,10 @@ int main(int argc, char* argv[]) {
     }
     
     long num_lines = atol(argv[1]);
-    srand(time(NULL));
+    if (num_lines < 0) {
+        fprintf(stderr, "O número de linhas não pode ser negativo.\n");
+        return 1;
+    }
     
     time_t now = time(NULL);
     time_t start = now - (7 * 24 * 60 * 60);
@@ -75,7 +79,7 @@ int main(int argc, char* argv[]) {
     fprintf(stderr, "Gerando %ld linhas...\n", num_lines);
     
     for (long i = 0; i < num_lines; i++) {
-        time_t timestamp = start + (rand() % (7 * 24 * 60 * 60));
+        time_t timestamp = start + generator_random_bounded(7 * 24 * 60 * 60);
         generate_nginx_error(timestamp);
         
         if ((i + 1) % 50000 == 0) {

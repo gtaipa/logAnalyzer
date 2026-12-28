@@ -3,6 +3,7 @@
 #include <string.h>
 #include <time.h>
 #include <stddef.h>
+#include "random.h"
 
 static const char* ip_pool[] = {
     "192.168.1.100", "192.168.1.101", "192.168.1.102",
@@ -51,7 +52,7 @@ static int weighted_random(const int* weights, int count) {
     int total = 0;
     for (int i = 0; i < count; i++) total += weights[i];
     
-    int r = rand() % total;
+    int r = (int)generator_random_bounded((uint32_t)total);
     int sum = 0;
     for (int i = 0; i < count; i++) {
         sum += weights[i];
@@ -61,7 +62,7 @@ static int weighted_random(const int* weights, int count) {
 }
 
 void generate_apache_log(time_t timestamp) {
-    const char* ip = ip_pool[rand() % IP_POOL_SIZE];
+    const char* ip = ip_pool[generator_random_bounded(IP_POOL_SIZE)];
     
     struct tm* tm = gmtime(&timestamp);
     char time_str[64];
@@ -79,22 +80,23 @@ void generate_apache_log(time_t timestamp) {
     
     int status = pattern->min_status;
     if (pattern->max_status > pattern->min_status) {
-        status += rand() % (pattern->max_status - pattern->min_status + 1);
+        status += (int)generator_random_bounded(
+            (uint32_t)(pattern->max_status - pattern->min_status + 1));
     }
     
     int size;
     if (status == 404) {
-        size = 150 + rand() % 100;
+        size = 150 + (int)generator_random_bounded(100);
     } else if (status >= 500) {
-        size = 200 + rand() % 150;
+        size = 200 + (int)generator_random_bounded(150);
     } else {
-        size = 500 + rand() % 50000;
+        size = 500 + (int)generator_random_bounded(50000);
     }
     
-    const char* ua = user_agents[rand() % UA_POOL_SIZE];
+    const char* ua = user_agents[generator_random_bounded(UA_POOL_SIZE)];
     
     const char* referer = "-";
-    if (rand() % 100 < 70) {
+    if (generator_random_bounded(100) < 70) {
         referer = "https://example.com/";
     }
     
@@ -109,7 +111,10 @@ int main(int argc, char* argv[]) {
     }
     
     long num_lines = atol(argv[1]);
-    srand(time(NULL));
+    if (num_lines <= 0) {
+        fprintf(stderr, "O número de linhas tem de ser positivo.\n");
+        return 1;
+    }
     
     time_t now = time(NULL);
     time_t start = now - (30 * 24 * 60 * 60);
@@ -118,7 +123,7 @@ int main(int argc, char* argv[]) {
     
     for (long i = 0; i < num_lines; i++) {
         time_t timestamp = start + (i * 30 * 24 * 60 * 60 / num_lines);
-        timestamp += (rand() % 1200) - 600;
+        timestamp += (time_t)generator_random_bounded(1200) - 600;
         
         generate_apache_log(timestamp);
         
